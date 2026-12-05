@@ -42,14 +42,7 @@ void SnowEffect::setupParticles()
 void SnowEffect::setupTexture()
 {
     if (FileUtils::getInstance()->isFileExist(Assets::FX_SNOWFLAKE))
-    {
         _particles->setTexture(Director::getInstance()->getTextureCache()->addImage(Assets::FX_SNOWFLAKE));
-        return;
-    }
-
-    static bool logged = false;
-    if (!logged) CCLOG("Missing %s, using default snow texture", Assets::FX_SNOWFLAKE);
-    logged = true;
 }
 
 void SnowEffect::prewarm()

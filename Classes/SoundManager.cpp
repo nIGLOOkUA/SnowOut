@@ -31,9 +31,7 @@ bool SoundManager::hasAudioFile(const char* path)
     files->setPopupNotify(false);
     const bool exists = files->isFileExist(path);
     files->setPopupNotify(notify);
-    if (exists) return true;
-    if (_missingPaths.emplace(path).second) CCLOG("Missing audio: %s", path);
-    return false;
+    return exists;
 }
 
 void SoundManager::playMusic(const char* path, bool loop)

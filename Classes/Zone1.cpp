@@ -54,7 +54,7 @@ void buildZone1(LevelContext& ctx)
     ctx.addDecor(Assets::TREE, Vec2(4800, treeY), Config::TREE_SCALE);
     ctx.addDecor(Assets::SNOW_PILE, Vec2(5400, pileY), Config::SNOW_PILE_SCALE);
 
-    ctx.addCampfire(Vec2(Config::FIRST_CAMPFIRE_X, floorTop));
+    ctx.addCampfire(Vec2(Config::FIRST_CAMPFIRE_X, floorTop), 1);
     ctx.addDeathZone(Rect(-Config::DESIGN_W, -Config::DESIGN_H,
                           ctx.zoneBounds[0].size.width + 2 * Config::DESIGN_W, Config::DESIGN_H));
 }

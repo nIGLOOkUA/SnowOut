@@ -22,8 +22,11 @@ bool RoadObstacle::init(ObstacleType type, int lane, Vec2 position)
     _lane = lane;
     setPosition(position);
 
-    const char* path = isIceWall() ? Assets::ICE_WALL : Assets::TREE;
-    if (auto sprite = FileUtils::getInstance()->isFileExist(path) ? Sprite::create(path) : nullptr)
+    const char* path = Assets::TREE;
+    if (isIceWall()) path = Assets::ICE_WALL;
+    Sprite* sprite = nullptr;
+    if (FileUtils::getInstance()->isFileExist(path)) sprite = Sprite::create(path);
+    if (sprite)
     {
         sprite->setAnchorPoint(Vec2::ANCHOR_MIDDLE_BOTTOM);
         sprite->setScaleX(getHitRect().size.width / sprite->getContentSize().width);
@@ -49,8 +52,13 @@ bool RoadObstacle::init(ObstacleType type, int lane, Vec2 position)
 
 Rect RoadObstacle::getHitRect() const
 {
-    const float width = isIceWall() ? Config::ICE_WALL_WIDTH : Config::ROAD_TREE_HIT_W;
-    const float height = isIceWall() ? Config::ICE_WALL_HEIGHT : Config::ROAD_TREE_H;
+    float width = Config::ROAD_TREE_HIT_W;
+    float height = Config::ROAD_TREE_H;
+    if (isIceWall())
+    {
+        width = Config::ICE_WALL_WIDTH;
+        height = Config::ICE_WALL_HEIGHT;
+    }
     return Rect(getPositionX() - width / 2, getPositionY(), width, height);
 }
 

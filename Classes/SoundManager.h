@@ -1,7 +1,6 @@
 #ifndef SOUND_MANAGER_H
 #define SOUND_MANAGER_H
 #include <string>
-#include <unordered_set>
 #include <vector>
 
 class SoundManager
@@ -25,7 +24,6 @@ private:
     int _engineId;
     float _volume = 1.0f;
     std::vector<int> _sfxIds;
-    std::unordered_set<std::string> _missingPaths;
 };
 
 #endif

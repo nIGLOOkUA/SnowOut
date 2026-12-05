@@ -51,10 +51,11 @@ bool IceWall::initWall(Vec2 bottomCenter, int segments, int exitDir)
 
 Node* IceWall::addSegment(float bottomY)
 {
-    const Color3B tint = isClimbable() ? Color3B(155, 185, 205) : Color3B::WHITE;
+    Color3B tint = Color3B::WHITE;
+    if (isClimbable()) tint = Color3B(155, 185, 205);
     Node* visual = nullptr;
-    auto sprite = FileUtils::getInstance()->isFileExist(Assets::ICE_WALL)
-        ? Sprite::create(Assets::ICE_WALL) : nullptr;
+    Sprite* sprite = nullptr;
+    if (FileUtils::getInstance()->isFileExist(Assets::ICE_WALL)) sprite = Sprite::create(Assets::ICE_WALL);
     if (sprite)
     {
         sprite->setAnchorPoint(Vec2::ANCHOR_MIDDLE_BOTTOM);
@@ -64,16 +65,11 @@ Node* IceWall::addSegment(float bottomY)
     }
     else
     {
-        static bool logged = false;
-        if (!logged)
-        {
-            CCLOG("Ice wall sprite unavailable: %s", Assets::ICE_WALL);
-            logged = true;
-        }
         auto placeholder = DrawNode::create();
         const float halfWidth = Config::ICE_WALL_WIDTH / 2;
-        placeholder->drawSolidRect(Vec2(-halfWidth, 0), Vec2(halfWidth, Config::ICE_WALL_HEIGHT),
-                                   isClimbable() ? Color4F(tint) : Color4F(0.45f, 0.8f, 1.0f, 1.0f));
+        Color4F color(0.45f, 0.8f, 1.0f, 1.0f);
+        if (isClimbable()) color = Color4F(tint);
+        placeholder->drawSolidRect(Vec2(-halfWidth, 0), Vec2(halfWidth, Config::ICE_WALL_HEIGHT), color);
         visual = placeholder;
     }
     visual->setPositionY(bottomY);

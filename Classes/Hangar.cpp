@@ -5,7 +5,9 @@
 
 static Node* hangarVisual(const char* path, const Size& size, const Color4F& color, float bottomPadding = 0.0f)
 {
-    if (auto sprite = FileUtils::getInstance()->isFileExist(path) ? Sprite::create(path) : nullptr)
+    Sprite* sprite = nullptr;
+    if (FileUtils::getInstance()->isFileExist(path)) sprite = Sprite::create(path);
+    if (sprite)
     {
         sprite->setAnchorPoint(Vec2::ANCHOR_MIDDLE_BOTTOM);
         sprite->setPositionY(-bottomPadding);

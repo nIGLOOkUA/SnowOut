@@ -2,7 +2,6 @@
 #include "Assets.h"
 #include "Config.h"
 #include "cocos2d.h"
-#include <set>
 USING_NS_CC;
 
 namespace
@@ -13,15 +12,10 @@ namespace
         const auto key = set + "_" + name;
 
         const auto path = Assets::playerFrame(set, name);
-        auto texture = FileUtils::getInstance()->isFileExist(path)
-            ? Director::getInstance()->getTextureCache()->addImage(path) : nullptr;
-        if (!texture)
-        {
-            static std::set<std::string> loggedPaths;
-            if (loggedPaths.insert(path).second)
-                CCLOG("Player frame unavailable: %s", path.c_str());
-            return nullptr;
-        }
+        Texture2D* texture = nullptr;
+        if (FileUtils::getInstance()->isFileExist(path))
+            texture = Director::getInstance()->getTextureCache()->addImage(path);
+        if (!texture) return nullptr;
 
         const auto size = texture->getContentSize();
         auto frame = SpriteFrame::createWithTexture(texture, Rect(0, 0, size.width, size.height));

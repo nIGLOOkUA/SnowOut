@@ -1,7 +1,6 @@
 #include "Pickup.h"
 #include "Assets.h"
 #include "Config.h"
-#include <set>
 
 Pickup* Pickup::create(PickupType type, Vec2 position)
 {
@@ -29,7 +28,8 @@ bool Pickup::init(PickupType type, Vec2 position)
     case PickupType::Fuel: path = Assets::ITEM_FUEL; break;
     }
 
-    auto sprite = FileUtils::getInstance()->isFileExist(path) ? Sprite::create(path) : nullptr;
+    Sprite* sprite = nullptr;
+    if (FileUtils::getInstance()->isFileExist(path)) sprite = Sprite::create(path);
     if (sprite)
     {
         sprite->setScale(Config::ITEM_SCALE);
@@ -37,8 +37,6 @@ bool Pickup::init(PickupType type, Vec2 position)
     }
     else
     {
-        static std::set<PickupType> missing;
-        if (missing.insert(_type).second) CCLOG("Pickup sprite unavailable: %s", path);
         auto marker = DrawNode::create();
         marker->drawSolidCircle(Vec2::ZERO, Config::ITEM_TRIGGER_SIZE / 4, 0, 16, Color4F::YELLOW);
         _visual = marker;

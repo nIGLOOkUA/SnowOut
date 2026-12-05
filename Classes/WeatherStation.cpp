@@ -22,11 +22,12 @@ bool WeatherStation::init(Vec2 position)
     _stopX = position.x - Config::STATION_EXIT_OFFSET_X;
     _playerExitPos = Vec2(Config::CAR_BODY_W / 2 + Config::PLAYER_BODY_W, 0);
 
-    if (auto sprite = FileUtils::getInstance()->isFileExist(Assets::WEATHER_STATION)
-            ? Sprite::create(Assets::WEATHER_STATION) : nullptr)
+    Sprite* stationSprite = nullptr;
+    if (FileUtils::getInstance()->isFileExist(Assets::WEATHER_STATION)) stationSprite = Sprite::create(Assets::WEATHER_STATION);
+    if (stationSprite)
     {
-        sprite->setAnchorPoint(Vec2::ANCHOR_MIDDLE_BOTTOM);
-        addChild(sprite);
+        stationSprite->setAnchorPoint(Vec2::ANCHOR_MIDDLE_BOTTOM);
+        addChild(stationSprite);
     }
     else
     {
@@ -38,11 +39,13 @@ bool WeatherStation::init(Vec2 position)
     }
 
     const auto idle = Assets::playerFrame(Assets::PLAYER_SET_FULL, "idle");
-    if (auto sprite = FileUtils::getInstance()->isFileExist(idle) ? Sprite::create(idle) : nullptr)
+    Sprite* survivorSprite = nullptr;
+    if (FileUtils::getInstance()->isFileExist(idle)) survivorSprite = Sprite::create(idle);
+    if (survivorSprite)
     {
-        sprite->setAnchorPoint(Vec2::ANCHOR_MIDDLE_BOTTOM);
-        sprite->setScale(Config::PLAYER_SCALE);
-        _survivor = sprite;
+        survivorSprite->setAnchorPoint(Vec2::ANCHOR_MIDDLE_BOTTOM);
+        survivorSprite->setScale(Config::PLAYER_SCALE);
+        _survivor = survivorSprite;
     }
     else
     {

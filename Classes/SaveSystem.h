@@ -4,7 +4,7 @@
 struct SaveData
 {
     bool exists = false;
-    int checkpoint = 0;
+    int checkpoint = 1;
     bool hasAxe = false;
     bool hasCrampons = false;
 };
@@ -14,7 +14,7 @@ class SaveSystem
 public:
     static bool hasSave();
     static SaveData load();
-    static void save(const SaveData& data);
+    static bool save(const SaveData& data);
     static void clear();
 };
 

@@ -58,9 +58,6 @@ void RoadSection::addObstacle(ObstacleType type, int lane, float x)
     auto obstacle = RoadObstacle::create(type, lane, Vec2(x, _laneY[lane]));
     addChild(obstacle, 1 - lane);
     _obstacles.push_back(obstacle);
-    std::stable_sort(_obstacles.begin(), _obstacles.end(), [](RoadObstacle* a, RoadObstacle* b) {
-        return a->getHitRect().getMinX() < b->getHitRect().getMinX();
-    });
 }
 
 void RoadSection::addFuelCan(int lane, float x)
@@ -78,8 +75,13 @@ static bool touchesFuelCan(const Rect& before, const Rect& after, const Rect& ca
     if (after.getMaxX() < can.getMinX() || before.getMinX() > can.getMaxX()) return false;
 
     const float dx = after.getMinX() - before.getMinX();
-    const float enter = dx > 0 ? std::max(0.0f, (can.getMinX() - before.getMaxX()) / dx) : 0.0f;
-    const float leave = dx > 0 ? std::min(1.0f, (can.getMaxX() - before.getMinX()) / dx) : 1.0f;
+    float enter = 0.0f;
+    float leave = 1.0f;
+    if (dx > 0.0f)
+    {
+        enter = std::max(0.0f, (can.getMinX() - before.getMaxX()) / dx);
+        leave = std::min(1.0f, (can.getMaxX() - before.getMinX()) / dx);
+    }
     const float dy = after.getMinY() - before.getMinY();
     const float enterY = before.getMinY() + dy * enter;
     const float leaveY = before.getMinY() + dy * leave;
@@ -94,14 +96,19 @@ bool RoadSection::hitsObstacle(const Rect& before, const Rect& after, const Road
 
     // Check lane occupancy during the part of the frame that overlaps the obstacle in X.
     const float dx = after.getMinX() - before.getMinX();
-    const float enter = dx > 0 ? std::max(0.0f, (hit.getMinX() - before.getMaxX()) / dx) : 0.0f;
-    const float leave = dx > 0 ? std::min(1.0f, (hit.getMaxX() - before.getMinX()) / dx) : 1.0f;
+    float enter = 0.0f;
+    float leave = 1.0f;
+    if (dx > 0.0f)
+    {
+        enter = std::max(0.0f, (hit.getMinX() - before.getMaxX()) / dx);
+        leave = std::min(1.0f, (hit.getMaxX() - before.getMinX()) / dx);
+    }
     const float dy = after.getMinY() - before.getMinY();
     const float enterY = before.getMinY() + dy * enter;
     const float leaveY = before.getMinY() + dy * leave;
     const float middle = (_laneY[0] + _laneY[1]) / 2;
-    return obstacle.getLane() == 0 ? std::min(enterY, leaveY) <= middle
-                                  : std::max(enterY, leaveY) >= middle;
+    if (obstacle.getLane() == 0) return std::min(enterY, leaveY) <= middle;
+    return std::max(enterY, leaveY) >= middle;
 }
 
 int RoadSection::update(float dt, Car* car)

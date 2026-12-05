@@ -4,18 +4,10 @@
 #include "SoundManager.h"
 #include "Strings.h"
 #include "ui/UIScale9Sprite.h"
-#include <set>
 USING_NS_CC;
 
 namespace
 {
-void logMissing(const char* path)
-{
-    static std::set<std::string> logged;
-    if (logged.insert(path).second)
-        CCLOG("HUD: missing or unreadable asset %s", path);
-}
-
 std::string resolveAsset(const char* path)
 {
     auto files = FileUtils::getInstance();
@@ -31,14 +23,14 @@ Texture2D* loadTexture(const char* path)
     const auto resolvedPath = resolveAsset(path);
     if (!resolvedPath.empty())
         if (auto texture = Director::getInstance()->getTextureCache()->addImage(resolvedPath)) return texture;
-    logMissing(path);
     return nullptr;
 }
 
 Sprite* loadSprite(const char* path)
 {
     auto texture = loadTexture(path);
-    return texture ? Sprite::createWithTexture(texture) : nullptr;
+    if (!texture) return nullptr;
+    return Sprite::createWithTexture(texture);
 }
 
 Sprite* loadBarIcon(const char* path)
@@ -69,7 +61,6 @@ Label* makeLabel(const std::string& text, float size)
     const auto path = resolveAsset(Assets::FONT);
     if (!path.empty())
         if (auto label = Label::createWithTTF(text, path, size)) return label;
-    logMissing(Assets::FONT);
     return Label::createWithSystemFont(text, "Arial", size);
 }
 }
@@ -194,6 +185,23 @@ ProgressTimer* HUD::addBar(Node* parent, float y, Node* icon, const Color3B& col
     return bar;
 }
 
+static void addHoverEffect(ui::Button* button, const char* path, const char* hoverPath)
+{
+    if (!hoverPath || !loadTexture(hoverPath)) return;
+
+    auto mouse = EventListenerMouse::create();
+    mouse->onMouseMove = [button, path, hoverPath, hovering = false](EventMouse* event) mutable {
+        const Vec2 cursor(event->getCursorX(), event->getCursorY());
+        const bool inside = button->hitTest(cursor, Camera::getVisitingCamera(), nullptr);
+        if (inside == hovering) return;
+        hovering = inside;
+        if (hovering) button->loadTextureNormal(hoverPath);
+        else button->loadTextureNormal(path);
+        button->getRendererNormal()->setStretchEnabled(true);
+    };
+    button->getEventDispatcher()->addEventListenerWithSceneGraphPriority(mouse, button);
+}
+
 ui::Button* HUD::addButton(Node* parent, const char* path, const char* symbol,
                            Vec2 center, const char* hoverPath)
 {
@@ -203,24 +211,13 @@ ui::Button* HUD::addButton(Node* parent, const char* path, const char* symbol,
             SoundManager::getInstance().playSfx(Assets::SFX_BUTTON);
     });
     button->ignoreContentAdaptWithSize(false);
-    const float iconSize = hoverPath ? Config::HUD_MENU_ICON_SIZE : Config::HUD_ICON_SIZE;
+    float iconSize = Config::HUD_ICON_SIZE;
+    if (hoverPath) iconSize = Config::HUD_MENU_ICON_SIZE;
     if (loadTexture(path))
     {
         button->loadTextureNormal(path);
         button->getRendererNormal()->setStretchEnabled(true);
-        if (hoverPath && loadTexture(hoverPath))
-        {
-            auto mouse = EventListenerMouse::create();
-            mouse->onMouseMove = [button, path, hoverPath, hovering = false](EventMouse* event) mutable {
-                const Vec2 cursor(event->getCursorX(), event->getCursorY());
-                const bool inside = button->hitTest(cursor, Camera::getVisitingCamera(), nullptr);
-                if (inside == hovering) return;
-                hovering = inside;
-                button->loadTextureNormal(hovering ? hoverPath : path);
-                button->getRendererNormal()->setStretchEnabled(true);
-            };
-            button->getEventDispatcher()->addEventListenerWithSceneGraphPriority(mouse, button);
-        }
+        addHoverEffect(button, path, hoverPath);
     }
     else
     {
@@ -318,7 +315,9 @@ void HUD::setPrompt(const std::string& text)
     if (_showingMessage) return;
     _hint->stopAllActions();
     if (!text.empty()) _hint->setString(text);
-    _hint->runAction(FadeTo::create(Config::HUD_FADE_TIME, text.empty() ? 0 : 255));
+    int opacity = 255;
+    if (text.empty()) opacity = 0;
+    _hint->runAction(FadeTo::create(Config::HUD_FADE_TIME, opacity));
 }
 
 void HUD::showMessage(const std::string& text, float seconds)

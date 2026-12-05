@@ -15,14 +15,16 @@ bool VictoryScene::init()
     const Vec2 center(Config::DESIGN_W / 2, Config::DESIGN_H / 2);
     for (const char* path : { Assets::BG_SKY[3], Assets::BG_MOUNTAINS[3] })
     {
-        if (auto background = FileUtils::getInstance()->isFileExist(path) ? Sprite::create(path) : nullptr)
+        if (!FileUtils::getInstance()->isFileExist(path)) continue;
+        if (auto background = Sprite::create(path))
         {
             background->setPosition(center);
             addChild(background);
         }
     }
-    if (auto station = FileUtils::getInstance()->isFileExist(Assets::WEATHER_STATION)
-            ? Sprite::create(Assets::WEATHER_STATION) : nullptr)
+    Sprite* station = nullptr;
+    if (FileUtils::getInstance()->isFileExist(Assets::WEATHER_STATION)) station = Sprite::create(Assets::WEATHER_STATION);
+    if (station)
     {
         station->setPosition(center);
         addChild(station);

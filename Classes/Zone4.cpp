@@ -12,7 +12,7 @@ void buildZone4(LevelContext& ctx)
     ctx.road = RoadSection::create(left, Config::ROAD_TILE_COUNT);
     ctx.world->addChild(ctx.road, -2);
 
-    ctx.addCampfire(left + Vec2(Config::ROAD_CAMPFIRE_X, 0), Config::DRIVING_CHECKPOINT);
+    ctx.addCampfire(left + Vec2(Config::ROAD_CAMPFIRE_X, 0), 4);
     const auto gap = Config::ROAD_OBSTACLE_GAP;
     const auto first = left.x + Config::ROAD_FIRST_OBSTACLE_X;
     ctx.road->addObstacle(ObstacleType::Tree, 0, first);

@@ -4,7 +4,6 @@
 #include "SoundManager.h"
 #include <algorithm>
 #include <cmath>
-#include <set>
 USING_NS_CC;
 
 static Sprite* loadCarSprite(const char* path)
@@ -19,8 +18,6 @@ static Sprite* loadCarSprite(const char* path)
         if (auto sprite = Sprite::create(path)) return sprite;
     }
 
-    static std::set<std::string> loggedPaths;
-    if (loggedPaths.insert(path).second) CCLOG("Car sprite unavailable: %s", path);
     return nullptr;
 }
 
@@ -145,7 +142,8 @@ bool Car::switchLane(int dir, float laneY0, float laneY1)
 
     _targetLane = lane;
     _laneStartY = getPositionY();
-    _laneTargetY = lane == 0 ? laneY0 : laneY1;
+    if (lane == 0) _laneTargetY = laneY0;
+    else _laneTargetY = laneY1;
     _laneTime = 0.0f;
     SoundManager::getInstance().playSfx(Assets::SFX_LANE);
     return true;

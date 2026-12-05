@@ -15,6 +15,8 @@ public:
                         const IceWall* climbWall);
     float energyRatio() const;
     void setGear(bool axe, bool crampons);
+    void giveAxe();
+    void giveCrampons();
     bool hasAxe() const { return _hasAxe; }
     bool hasCrampons() const { return _hasCrampons; }
     bool isClimbing() const { return _climbWall != nullptr; }

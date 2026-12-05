@@ -22,7 +22,7 @@ void buildZone3(LevelContext& ctx)
     ctx.addTunnel(Rect(entryX, mountainBaseY, 3 * tileWidth,
                        entryY - mountainBaseY));
     ctx.addPlatform(Vec2(entryX, entryY - tileHeight), 3, PlatformType::Rock);
-    ctx.addCampfire(Vec2(entryX + 140, entryY));
+    ctx.addCampfire(Vec2(entryX + 140, entryY), 3);
 
     const float firstJumpX = entryX + 3 * tileWidth + 72;
     const float firstJumpY = entryY + 144;

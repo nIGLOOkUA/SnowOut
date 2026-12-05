@@ -60,11 +60,6 @@ Pickup* LevelContext::addPickup(PickupType type, Vec2 position)
 
 Campfire* LevelContext::addCampfire(Vec2 position, int index)
 {
-    if (index < 0)
-    {
-        index = 0;
-        while (index == Config::DRIVING_CHECKPOINT || getCheckpoint(index)) ++index;
-    }
     auto campfire = Campfire::create(position, index);
     if (!campfire) return nullptr;
 

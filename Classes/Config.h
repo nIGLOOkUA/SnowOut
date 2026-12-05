@@ -28,6 +28,8 @@ namespace Config
     constexpr float RUN_SPEED = 430.0f;
     constexpr float FOOTSTEP_DISTANCE = 120.0f;
     constexpr float JUMP_SPEED = 950.0f;
+    constexpr float WALL_GAP = 0.5f;
+    constexpr float WALL_PROBE_MARGIN = 8.0f;
     constexpr float JUMP_START_TIME = 0.04f;
     constexpr float LAND_TIME = 0.04f;
     constexpr float GROUND_PROBE_START = 32.0f;
@@ -142,7 +144,7 @@ namespace Config
     constexpr float HUD_MENU_BUTTON_H = 124.0f;
     constexpr float HUD_MENU_FONT = 30.0f;
     constexpr float HUD_MENU_ICON_SIZE = 128.0f;
-    constexpr int DRIVING_CHECKPOINT = 3;
+    constexpr int DRIVING_CHECKPOINT = 4;
     constexpr float CAMPFIRE_TRIGGER_W = 100.0f, CAMPFIRE_TRIGGER_H = 100.0f;
     constexpr float CAMPFIRE_FLICKER_TIME = 0.3f, CAMPFIRE_FLICKER_SCALE = 1.08f;
     constexpr float FIRST_CAMPFIRE_X = 325.0f;

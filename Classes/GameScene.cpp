@@ -74,7 +74,7 @@ bool GameScene::init(const SaveData& save)
     if (save.exists)
     {
         auto campfire = _level->getCheckpoint(save.checkpoint);
-        if (!campfire) campfire = _level->getCheckpoint(0);
+        if (!campfire) campfire = _level->getCheckpoint(1);
         if (campfire)
         {
             _activeCheckpoint = campfire->getIndex();
@@ -140,7 +140,8 @@ void GameScene::onEnter()
     Scene::onEnter();
     auto& sound = SoundManager::getInstance();
     sound.preloadSfx(Assets::SFX_DEATH);
-    sound.playMusic(_mode == GameMode::Driving ? Assets::MUSIC_DRIVE : Assets::MUSIC_GAME);
+    if (_mode == GameMode::Driving) sound.playMusic(Assets::MUSIC_DRIVE);
+    else sound.playMusic(Assets::MUSIC_GAME);
     if (_mode == GameMode::Driving) sound.startEngine();
 }
 
@@ -192,7 +193,8 @@ bool GameScene::updateHangarInteraction()
     auto hangar = _level->hangar;
     if (!hangar || _player->isDead() || !hangar->canEnter(_player->getBodyRect())) return false;
 
-    _hud->setPrompt(_hasFuel ? Str::HINT_ENTER_CAR : Str::HINT_NEED_FUEL);
+    if (_hasFuel) _hud->setPrompt(Str::HINT_ENTER_CAR);
+    else _hud->setPrompt(Str::HINT_NEED_FUEL);
     if (!_hasFuel || !_input->wasPressed(Key::Action)) return true;
 
     _mode = GameMode::EnteringCar;
@@ -295,7 +297,8 @@ void GameScene::setPaused(bool paused)
     if (paused) sound.stopEngine();
     else if (_car->getState() == CarState::Cutscene || _car->getState() == CarState::Driving)
         sound.startEngine();
-    getPhysicsWorld()->setSpeed(paused ? 0.0f : 1.0f);
+    if (paused) getPhysicsWorld()->setSpeed(0.0f);
+    else getPhysicsWorld()->setSpeed(1.0f);
     pauseSubtree(_world, paused);
     pauseSubtree(_snow, paused);
     pauseSubtree(_background, paused);
@@ -371,9 +374,16 @@ void GameScene::onPickupTouched(Pickup* pickup)
         return;
     }
 
-    const bool isAxe = type == PickupType::Axe;
-    _player->setGear(isAxe || _player->hasAxe(), !isAxe || _player->hasCrampons());
-    saveProgress(isAxe ? Str::FOUND_AXE : Str::FOUND_CRAMPONS);
+    if (type == PickupType::Axe)
+    {
+        _player->giveAxe();
+        saveProgress(Str::FOUND_AXE);
+    }
+    else if (type == PickupType::Crampons)
+    {
+        _player->giveCrampons();
+        saveProgress(Str::FOUND_CRAMPONS);
+    }
 }
 
 void GameScene::saveProgress(const char* message) const
@@ -383,11 +393,8 @@ void GameScene::saveProgress(const char* message) const
     save.checkpoint = _activeCheckpoint;
     save.hasAxe = _player->hasAxe();
     save.hasCrampons = _player->hasCrampons();
-    SaveSystem::save(save);
-    const auto stored = SaveSystem::load();
-    const bool saved = stored.exists && stored.checkpoint == save.checkpoint
-        && stored.hasAxe == save.hasAxe && stored.hasCrampons == save.hasCrampons;
-    _hud->showMessage(saved ? message : Str::SAVE_FAILED, Config::HUD_MESSAGE_TIME);
+    if (SaveSystem::save(save)) _hud->showMessage(message, Config::HUD_MESSAGE_TIME);
+    else _hud->showMessage(Str::SAVE_FAILED, Config::HUD_MESSAGE_TIME);
 }
 
 void GameScene::startDrivingAtRoadStart()

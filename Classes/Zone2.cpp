@@ -28,7 +28,7 @@ void buildZone2(LevelContext& ctx)
     const float firstGapX = entryX + entryTiles * tileWidth;
     ctx.addTunnel(Rect(entryX, mountainBaseY, firstGapX - entryX, surfaceY - mountainBaseY));
     ctx.addPlatform(Vec2(entryX, floorY), entryTiles, PlatformType::Rock);
-    ctx.addCampfire(Vec2(zoneStartX + 100, surfaceY));
+    ctx.addCampfire(Vec2(zoneStartX + 100, surfaceY), 2);
     ctx.addBridge(Vec2(firstGapX, surfaceY), firstBridgePlanks);
 
     const float firstGapWidth = firstBridgePlanks * plankWidth;

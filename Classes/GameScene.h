@@ -54,7 +54,7 @@ private:
     bool _paused = false;
     bool _hasFuel = false;
     float _carFuel = 0.0f;
-    int _activeCheckpoint = 0;
+    int _activeCheckpoint = 1;
     int _currentZone = 0;
 };
 

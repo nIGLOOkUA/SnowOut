@@ -25,7 +25,8 @@ bool Campfire::init(Vec2 position, int index)
     files->setPopupNotify(false);
     const auto path = files->fullPathForFilename(Assets::CAMPFIRE);
     files->setPopupNotify(notify);
-    auto sprite = path.empty() ? nullptr : Sprite::create(path);
+    Sprite* sprite = nullptr;
+    if (!path.empty()) sprite = Sprite::create(path);
     if (sprite)
     {
         sprite->setAnchorPoint(Vec2::ANCHOR_MIDDLE_BOTTOM);
@@ -34,12 +35,6 @@ bool Campfire::init(Vec2 position, int index)
     }
     else
     {
-        static bool logged = false;
-        if (!logged)
-        {
-            CCLOG("Campfire sprite unavailable: %s", Assets::CAMPFIRE);
-            logged = true;
-        }
         auto flame = DrawNode::create();
         const float halfWidth = Config::CAMPFIRE_TRIGGER_W / 2;
         flame->drawTriangle(Vec2(-halfWidth, 0), Vec2(halfWidth, 0),

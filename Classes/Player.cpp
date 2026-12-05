@@ -8,9 +8,6 @@
 #include "PlayerAnimations.h"
 USING_NS_CC;
 
-static const float WALL_GAP = 0.5f;
-static const float WALL_PROBE_MARGIN = 8.0f;
-
 bool Player::init()
 {
     if (!Node::init()) return false;
@@ -51,8 +48,9 @@ void Player::updateMovement(float dt, const InputController& input, PhysicsWorld
     const int direction = static_cast<int>(input.isDown(Key::Right))
                         - static_cast<int>(input.isDown(Key::Left));
     const bool climbing = updateClimb(dt, input, direction, climbWall);
-    _running = !climbing && direction != 0 && input.isDown(Key::Run)
-        && (_running ? _energy > 0.0f : _energy >= Config::ENERGY_MIN_TO_RUN);
+    bool hasRunEnergy = _energy >= Config::ENERGY_MIN_TO_RUN;
+    if (_running) hasRunEnergy = _energy > 0.0f;
+    _running = !climbing && direction != 0 && input.isDown(Key::Run) && hasRunEnergy;
 
     if (_running)
     {
@@ -75,12 +73,15 @@ void Player::updateMovement(float dt, const InputController& input, PhysicsWorld
 
     auto body = getPhysicsBody();
     auto velocity = body->getVelocity();
-    const int support = std::abs(velocity.y) <= Config::GROUNDED_VERTICAL_SPEED
-        ? groundCategory(world) : 0;
-    const float targetSpeed = direction * (_running ? Config::RUN_SPEED : Config::WALK_SPEED);
+    int support = 0;
+    if (std::abs(velocity.y) <= Config::GROUNDED_VERTICAL_SPEED)
+        support = groundCategory(world);
+    float targetSpeed = direction * Config::WALK_SPEED;
+    if (_running) targetSpeed = direction * Config::RUN_SPEED;
     if (support == CAT_ICE && !_hasCrampons)
     {
-        const float step = (direction == 0 ? Config::ICE_DECEL : Config::ICE_ACCEL) * dt;
+        float step = Config::ICE_ACCEL * dt;
+        if (direction == 0) step = Config::ICE_DECEL * dt;
         velocity.x += clampf(targetSpeed - velocity.x, -step, step);
     }
     else
@@ -90,8 +91,9 @@ void Player::updateMovement(float dt, const InputController& input, PhysicsWorld
     if (direction != 0 || velocity.y <= 0.0f) _climbExitSpeed = 0.0f;
     if (_climbExitSpeed != 0.0f) velocity.x = _climbExitSpeed;
     velocity.x = limitSpeedByWalls(velocity.x, dt, world);
-    const Movement groundMovement = direction == 0 ? Movement::Idle
-        : (_running ? Movement::Run : Movement::Walk);
+    Movement groundMovement = Movement::Idle;
+    if (_running) groundMovement = Movement::Run;
+    else if (direction != 0) groundMovement = Movement::Walk;
     const bool jumpRequested = input.isDown(Key::Up) || input.wasPressed(Key::Up);
     const auto movement = updateVerticalMovement(dt, jumpRequested, support != 0,
                                                  velocity, groundMovement);
@@ -159,8 +161,12 @@ bool Player::updateClimb(float dt, const InputController& input, int direction,
     body->setVelocity(Vec2(0, speed));
     setMovementAnimation(Movement::Climb);
     if (_sprite)
-        _sprite->setRotation(speed == 0.0f ? 0.0f
-            : std::sin(y * Config::CLIMB_SWAY_PER_PX) * Config::CLIMB_SWAY_ANGLE);
+    {
+        float angle = 0.0f;
+        if (speed != 0.0f)
+            angle = std::sin(y * Config::CLIMB_SWAY_PER_PX) * Config::CLIMB_SWAY_ANGLE;
+        _sprite->setRotation(angle);
+    }
     return true;
 }
 
@@ -177,13 +183,18 @@ float Player::limitSpeedByWalls(float speed, float dt, PhysicsWorld& world) cons
 {
     if (speed == 0 || dt <= 0) return speed;
 
-    const float direction = speed > 0 ? 1 : -1;
-    const float reach = std::abs(speed) * dt + WALL_GAP;
+    float direction = 1.0f;
+    if (speed < 0.0f) direction = -1.0f;
+    const float reach = std::abs(speed) * dt + Config::WALL_GAP;
     const auto feet = getPosition();
     const float edge = Config::PLAYER_BODY_W / 2;
     float closest = reach;
 
-    for (const float height : {WALL_PROBE_MARGIN, Config::PLAYER_BODY_H / 2, Config::PLAYER_BODY_H - WALL_PROBE_MARGIN})
+    const float probeHeights[] = {
+        Config::WALL_PROBE_MARGIN, Config::PLAYER_BODY_H / 2,
+        Config::PLAYER_BODY_H - Config::WALL_PROBE_MARGIN
+    };
+    for (const float height : probeHeights)
     {
         world.rayCast([&](PhysicsWorld&, const PhysicsRayCastInfo& hit, void*) {
             const int surface = hit.shape->getCategoryBitmask() & (CAT_GROUND | CAT_ICE | CAT_WALL);
@@ -193,7 +204,8 @@ float Player::limitSpeedByWalls(float speed, float dt, PhysicsWorld& world) cons
     }
 
     if (closest >= reach) return speed;
-    return direction * std::max(0.0f, closest - WALL_GAP) / dt;
+    // Limit this frame's movement to the distance before the nearest wall.
+    return direction * std::max(0.0f, closest - Config::WALL_GAP) / dt;
 }
 
 int Player::groundCategory(PhysicsWorld& world) const
@@ -248,13 +260,14 @@ Player::Movement Player::updateVerticalMovement(float dt, bool jumpRequested, bo
 
         if (!wasGrounded)
             _poseTime = Config::LAND_TIME;
-        return _poseTime > 0.0f ? Movement::Land : groundMovement;
+        if (_poseTime > 0.0f) return Movement::Land;
+        return groundMovement;
     }
 
     _airPeakY = std::max(_airPeakY, getPositionY());
-    if (_movement == Movement::JumpStart)
-        return _poseTime > 0.0f ? Movement::JumpStart : Movement::Airborne;
-    return _movement == Movement::Airborne ? Movement::Airborne : Movement::Falling;
+    if (_movement == Movement::JumpStart && _poseTime > 0.0f) return Movement::JumpStart;
+    if (_movement == Movement::JumpStart || _movement == Movement::Airborne) return Movement::Airborne;
+    return Movement::Falling;
 }
 
 float Player::energyRatio() const
@@ -270,10 +283,22 @@ void Player::setGear(bool axe, bool crampons)
     setMovementAnimation(_movement, true);
 }
 
+void Player::giveAxe()
+{
+    setGear(true, _hasCrampons);
+}
+
+void Player::giveCrampons()
+{
+    setGear(_hasAxe, true);
+}
+
 const char* Player::gearSet() const
 {
-    if (_hasAxe) return _hasCrampons ? Assets::PLAYER_SET_FULL : Assets::PLAYER_SET_AXE;
-    return _hasCrampons ? Assets::PLAYER_SET_CRAMPONS : Assets::PLAYER_SET_BASE;
+    if (_hasAxe && _hasCrampons) return Assets::PLAYER_SET_FULL;
+    if (_hasAxe) return Assets::PLAYER_SET_AXE;
+    if (_hasCrampons) return Assets::PLAYER_SET_CRAMPONS;
+    return Assets::PLAYER_SET_BASE;
 }
 
 void Player::setMovementAnimation(Movement movement, bool refresh)
@@ -287,7 +312,8 @@ void Player::setMovementAnimation(Movement movement, bool refresh)
 
     if (movement == Movement::Walk || movement == Movement::Run)
     {
-        const char* name = movement == Movement::Run ? "run" : "walk";
+        const char* name = "walk";
+        if (movement == Movement::Run) name = "run";
         auto animation = PlayerAnimations::get(set, name);
         if (!animation && (_hasAxe || _hasCrampons))
             animation = PlayerAnimations::get(Assets::PLAYER_SET_BASE, name);
